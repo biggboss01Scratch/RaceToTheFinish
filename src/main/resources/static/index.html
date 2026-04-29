@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Race To The Finish</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1220;
+      --panel: rgba(18, 22, 39, 0.92);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #e8ecf7;
+      --muted: #98a2b3;
+      --accent: #8ea0ff;
+      --shadow: 0 18px 60px rgba(0, 0, 0, 0.32);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #0b0f1d 0%, #0f1220 52%, #11182a 100%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 0%, rgba(142, 160, 255, 0.09), transparent 26%);
+      opacity: 0.8;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 32px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .brand {
+      color: var(--text);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff7a90;
+    }
+
+    .status-pill.connected .status-dot { background: #7df0b8; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(142, 160, 255, 0.22);
+      background: rgba(142, 160, 255, 0.08);
+      color: #cdd4ff;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      background: rgba(8, 11, 20, 0.78);
+      color: var(--text);
+      padding: 12px 13px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(142, 160, 255, 0.6);
+      box-shadow: 0 0 0 3px rgba(142, 160, 255, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 11px 15px;
+      color: #0c1220;
+      font-weight: 700;
+      background: linear-gradient(135deg, #eef2ff, #d9e0ff 55%, #b7f6e5);
+    }
+
+    .ghost {
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .danger {
+      background: linear-gradient(135deg, #ffd5de, #ffb0c0);
+      color: #2a0a12;
+    }
+
+    #log {
+      white-space: pre-wrap;
+      margin: 0;
+      min-height: 180px;
+      max-height: 280px;
+      overflow: auto;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(6, 9, 17, 0.84);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #d9e3ff;
+    }
+
+    .log-card { grid-column: 1 / -1; }
+
+    .tiny {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .map-card {
+      grid-column: 1 / -1;
+    }
+
+    .map-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      min-height: 320px;
+      max-height: 560px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(142, 160, 255, 0.07), transparent 60%),
+        linear-gradient(180deg, rgba(8, 12, 22, 0.98), rgba(10, 14, 26, 0.98));
+    }
+
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: var(--grid-size, 44px) var(--grid-size, 44px);
+      background-position: var(--grid-offset-x, 0px) var(--grid-offset-y, 0px);
+      opacity: 0.35;
+      mask-image: radial-gradient(circle at center, black 55%, transparent 100%);
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .map-dot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      min-width: 22px;
+      min-height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+
+    .map-dot.finish {
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      min-height: 18px;
+      padding: 0;
+      background: #ffffff;
+      color: #0b0f1d;
+      box-shadow: 0 0 0 6px rgba(255,255,255,0.06), 0 12px 26px rgba(0,0,0,0.3);
+    }
+
+    .map-dot.player::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0.12;
+      filter: blur(2px);
+      z-index: -1;
+    }
+
+    .map-label {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-top: 6px;
+      font-size: 11px;
+      color: rgba(232, 236, 247, 0.9);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @media (max-width: 880px) {
+      .grid, .form-grid { grid-template-columns: 1fr; }
+      .card-header, .topbar { flex-direction: column; align-items: flex-start; }
+      .map-stage { min-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div><span class="brand">Race To The Finish</span> · 竞赛控制台</div>
+      <div class="status-pill" id="wsPill"><span class="status-dot"></span><span id="wsStatus">Disconnected</span></div>
+    </div>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>创建竞赛</h2>
+            <div class="tiny">输入终点坐标，创建后会同步 ID 到下方各表单。</div>
+          </div>
+          <span class="badge">POST /api/contests</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="endX">End X</label>
+            <input id="endX" type="number" value="10" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="endY">End Y</label>
+            <input id="endY" type="number" value="10" step="0.1" />
+          </div>
+          <div class="field full">
+            <label for="contestId">Contest ID</label>
+            <input id="contestId" value="-" readonly />
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="createContest()">创建</button>
+          <button class="ghost" onclick="copyContestId()">复制 ID</button>
+        </div>
+      </div>
+
+      <div class="card map-card">
+        <div class="card-header">
+          <div>
+            <h2>地图</h2>
+            <div class="tiny">白色点是终点，彩色圆点是不同队伍的模拟玩家。</div>
+          </div>
+          <span class="badge">Visual Map</span>
+        </div>
+        <div class="map-stage" id="mapStage">
+          <div class="map-grid"></div>
+        </div>
+        <div class="map-legend" id="mapLegend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#ffffff"></span>终点</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#8ea0ff"></span>队伍 A</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>创建团队</h2>
+            <div class="tiny">为指定竞赛添加团队。</div>
+          </div>
+          <span class="badge">POST /api/contests/{id}/teams</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="teamContestId">Contest ID</label>
+            <input id="teamContestId" placeholder="contest id" />
+          </div>
+          <div class="field full">
+            <label for="teamId">Team ID</label>
+            <input id="teamId" placeholder="team-a" />
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="createTeam()">创建</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>上报位置</h2>
+            <div class="tiny">提交成员坐标。</div>
+          </div>
+          <span class="badge">POST /api/contests/{id}/positions</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="posContestId">Contest ID</label>
+            <input id="posContestId" placeholder="contest id" />
+          </div>
+          <div class="field">
+            <label for="posTeamId">Team ID</label>
+            <input id="posTeamId" placeholder="team-a" />
+          </div>
+          <div class="field">
+            <label for="posMemberId">Member ID</label>
+            <input id="posMemberId" placeholder="member-1" />
+          </div>
+          <div class="field">
+            <label for="posX">X</label>
+            <input id="posX" type="number" step="0.1" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="posY">Y</label>
+            <input id="posY" type="number" step="0.1" placeholder="0" />
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="submitPosition()">提交</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>查询</h2>
+            <div class="tiny">查看 finish / status。</div>
+          </div>
+          <span class="badge">GET /api/contests/{id}/finish · /status</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="queryContestId">Contest ID</label>
+            <input id="queryContestId" placeholder="contest id" />
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="queryFinish()">Finish</button>
+          <button class="ghost" onclick="queryStatus()">Status</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>WebSocket</h2>
+            <div class="tiny">连接并订阅竞赛频道。</div>
+          </div>
+          <span class="badge">/ws</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="wsContestId">Contest ID</label>
+            <input id="wsContestId" placeholder="contest id" />
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="connectWs()">连接</button>
+          <button class="ghost danger" onclick="disconnectWs()">断开</button>
+        </div>
+      </div>
+
+      <div class="card log-card">
+        <div class="card-header">
+          <div>
+            <h2>日志</h2>
+            <div class="tiny">只保留最基本的运行反馈。</div>
+          </div>
+          <button class="ghost" onclick="clearLog()">清空</button>
+        </div>
+        <div id="log"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  <script>
+    const logEl = document.getElementById('log');
+    const wsStatusEl = document.getElementById('wsStatus');
+    const wsPillEl = document.getElementById('wsPill');
+    const mapStageEl = document.getElementById('mapStage');
+    const mapLegendEl = document.getElementById('mapLegend');
+
+    const teamColors = ['#8ea0ff', '#6ee7d8', '#ff9f7a', '#f7c65f', '#c084fc', '#7df0b8'];
+    const mapState = {
+      contestId: '-',
+      finish: null,
+      players: []
+    };
+
+    function log(s) {
+      logEl.textContent = new Date().toISOString() + ' - ' + s + '\n' + logEl.textContent;
+    }
+
+    function clearLog() {
+      logEl.textContent = '';
+    }
+
+    function setContestId(contestId) {
+      const value = contestId || '-';
+      document.getElementById('contestId').value = value;
+      document.getElementById('teamContestId').value = value;
+      document.getElementById('posContestId').value = value;
+      document.getElementById('queryContestId').value = value;
+      document.getElementById('wsContestId').value = value;
+      mapState.contestId = value;
+      renderMap();
+    }
+
+    function copyContestId() {
+      const contestId = document.getElementById('contestId').value;
+      if (!contestId || contestId === '-') return log('No contest ID');
+      navigator.clipboard.writeText(contestId).then(() => log('Copied contest ID')).catch(() => log('Copy failed'));
+    }
+
+    function normalizeResponseError(res) {
+      return res.text().then(text => {
+        try { return text ? JSON.parse(text) : {}; } catch { return { message: text || ('HTTP ' + res.status) }; }
+      });
+    }
+
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function getMapBounds() {
+      const points = [];
+      if (mapState.finish) points.push({ x: Number(mapState.finish.endX), y: Number(mapState.finish.endY) });
+      mapState.players.forEach(p => points.push({ x: Number(p.x), y: Number(p.y) }));
+      if (!points.length) {
+        return { minX: 0, maxX: 1, minY: 0, maxY: 1 };
+      }
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      points.forEach(p => {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minY = Math.min(minY, p.y);
+        maxY = Math.max(maxY, p.y);
+      });
+      return { minX, maxX, minY, maxY };
+    }
+
+    function getSquareScale(rect, bounds) {
+      const padding = Math.max(18, Math.min(rect.width, rect.height) * 0.08);
+      const innerW = Math.max(1, rect.width - padding * 2);
+      const innerH = Math.max(1, rect.height - padding * 2);
+      const spanX = Math.max(1, bounds.maxX - bounds.minX);
+      const spanY = Math.max(1, bounds.maxY - bounds.minY);
+      const span = Math.max(spanX, spanY, 1);
+      const scale = Math.min(innerW, innerH) / span;
+      const contentW = spanX * scale;
+      const contentH = spanY * scale;
+      const offsetX = (rect.width - contentW) / 2;
+      const offsetY = (rect.height - contentH) / 2;
+      const extraX = contentW / Math.max(spanX, 1);
+      const extraY = contentH / Math.max(spanY, 1);
+      return { padding, scale, offsetX, offsetY, spanX, spanY, innerW, innerH, extraX, extraY };
+    }
+
+    function projectPoint(x, y, bounds, layout) {
+      const left = layout.offsetX + (x - bounds.minX) * layout.scale;
+      const top = layout.offsetY + (bounds.maxY - y) * layout.scale;
+      return { left, top };
+    }
+
+    function renderMap() {
+      const oldDots = mapStageEl.querySelectorAll('.map-dot');
+      oldDots.forEach(el => el.remove());
+      mapLegendEl.innerHTML = '<span class="legend-item"><span class="legend-swatch" style="background:#ffffff"></span>终点</span>';
+
+      const rect = mapStageEl.getBoundingClientRect();
+      const bounds = getMapBounds();
+      const layout = getSquareScale(rect, bounds);
+      const gridSize = Math.max(18, Math.min(56, layout.scale));
+      mapStageEl.style.setProperty('--grid-size', gridSize + 'px');
+      mapStageEl.style.setProperty('--grid-offset-x', (layout.offsetX % gridSize) + 'px');
+      mapStageEl.style.setProperty('--grid-offset-y', (layout.offsetY % gridSize) + 'px');
+
+      const minGap = 6;
+      const finishPadding = 10;
+      if (mapState.finish) {
+        const finishPos = projectPoint(Number(mapState.finish.endX), Number(mapState.finish.endY), bounds, layout);
+        const finishDot = document.createElement('div');
+        finishDot.className = 'map-dot finish';
+        finishDot.style.left = clamp(finishPos.left, finishPadding, rect.width - finishPadding) + 'px';
+        finishDot.style.top = clamp(finishPos.top, finishPadding, rect.height - finishPadding) + 'px';
+        finishDot.title = '终点 (' + mapState.finish.endX + ', ' + mapState.finish.endY + ')';
+        finishDot.textContent = '◎';
+        const label = document.createElement('div');
+        label.className = 'map-label';
+        label.textContent = '终点';
+        finishDot.appendChild(label);
+        mapStageEl.appendChild(finishDot);
+      }
+
+      const byTeam = new Map();
+      mapState.players.forEach(p => {
+        if (!byTeam.has(p.teamId)) byTeam.set(p.teamId, []);
+        byTeam.get(p.teamId).push(p);
+      });
+
+      Array.from(byTeam.entries()).forEach(([teamId, points], index) => {
+        const color = teamColors[index % teamColors.length];
+        mapLegendEl.insertAdjacentHTML('beforeend', '<span class="legend-item"><span class="legend-swatch" style="background:' + color + '"></span>' + teamId + '</span>');
+        points.forEach((p, i) => {
+          const pos = projectPoint(Number(p.x), Number(p.y), bounds, layout);
+          const dot = document.createElement('div');
+          dot.className = 'map-dot player';
+          dot.style.left = clamp(pos.left, minGap, rect.width - minGap) + 'px';
+          dot.style.top = clamp(pos.top, minGap, rect.height - minGap) + 'px';
+          dot.style.background = color;
+          dot.title = teamId + ' / ' + p.memberId + ' (' + p.x + ', ' + p.y + ')';
+          dot.textContent = i + 1;
+          const label = document.createElement('div');
+          label.className = 'map-label';
+          label.textContent = p.memberId;
+          dot.appendChild(label);
+          mapStageEl.appendChild(dot);
+        });
+      });
+    }
+
+    function pushPlayer(teamId, memberId, x, y) {
+      mapState.players = mapState.players.filter(p => !(p.teamId === teamId && p.memberId === memberId));
+      mapState.players.push({ teamId, memberId, x, y });
+      renderMap();
+    }
+
+    function setFinish(endX, endY) {
+      mapState.finish = { endX, endY };
+      renderMap();
+    }
+
+    async function createContest() {
+      try {
+        const endX = Number(document.getElementById('endX').value);
+        const endY = Number(document.getElementById('endY').value);
+        const res = await fetch('/api/contests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endX, endY })
+        });
+        if (!res.ok) {
+          log('Create contest failed: ' + JSON.stringify(await normalizeResponseError(res)));
+          return;
+        }
+        const json = await res.json();
+        setContestId(json.contestId);
+        setFinish(endX, endY);
+        log('Created contest ' + json.contestId);
+      } catch (e) {
+        log('Create contest exception: ' + e.message);
+      }
+    }
+
+    async function createTeam() {
+      try {
+        const contestId = document.getElementById('teamContestId').value;
+        const teamId = document.getElementById('teamId').value;
+        const res = await fetch('/api/contests/' + encodeURIComponent(contestId) + '/teams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teamId })
+        });
+        log('Create team response: ' + JSON.stringify(await normalizeResponseError(res)));
+      } catch (e) {
+        log('Create team exception: ' + e.message);
+      }
+    }
+
+    async function submitPosition() {
+      try {
+        const contestId = document.getElementById('posContestId').value;
+        const teamId = document.getElementById('posTeamId').value;
+        const memberId = document.getElementById('posMemberId').value;
+        const x = Number(document.getElementById('posX').value);
+        const y = Number(document.getElementById('posY').value);
+        const res = await fetch('/api/contests/' + encodeURIComponent(contestId) + '/positions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teamId, memberId, x, y })
+        });
+        const json = await normalizeResponseError(res);
+        log('Submit position response: ' + JSON.stringify(json));
+        if (res.ok) pushPlayer(teamId, memberId, x, y);
+      } catch (e) {
+        log('Submit position exception: ' + e.message);
+      }
+    }
+
+    async function queryFinish() {
+      try {
+        const contestId = document.getElementById('queryContestId').value;
+        const res = await fetch('/api/contests/' + encodeURIComponent(contestId) + '/finish');
+        const json = await normalizeResponseError(res);
+        log('/finish: ' + JSON.stringify(json));
+        if (res.ok && !json.ended && typeof json.endX === 'number' && typeof json.endY === 'number') {
+          setFinish(json.endX, json.endY);
+        }
+      } catch (e) {
+        log('Query finish exception: ' + e.message);
+      }
+    }
+
+    async function queryStatus() {
+      try {
+        const contestId = document.getElementById('queryContestId').value;
+        const res = await fetch('/api/contests/' + encodeURIComponent(contestId) + '/status');
+        log('/status: ' + JSON.stringify(await normalizeResponseError(res)));
+      } catch (e) {
+        log('Query status exception: ' + e.message);
+      }
+    }
+
+    let stompClient = null;
+    function setWsStatus(text, connected) {
+      wsStatusEl.textContent = text;
+      wsPillEl.classList.toggle('connected', !!connected);
+    }
+
+    function connectWs() {
+      const contestId = document.getElementById('wsContestId').value;
+      const socket = new SockJS('/ws');
+      stompClient = Stomp.over(socket);
+      stompClient.debug = null;
+      setWsStatus('Connecting', false);
+      stompClient.connect({}, function () {
+        setWsStatus('Connected', true);
+        stompClient.subscribe('/topic/contest/' + contestId, function (message) {
+          log('WS: ' + message.body);
+          alert('WS: ' + message.body);
+        });
+      }, function (err) {
+        setWsStatus('Disconnected', false);
+        log('WebSocket error: ' + err);
+      });
+    }
+
+    function disconnectWs() {
+      if (stompClient) {
+        stompClient.disconnect(function () {
+          setWsStatus('Disconnected', false);
+          log('WebSocket disconnected');
+        });
+        stompClient = null;
+      }
+    }
+
+    window.addEventListener('resize', renderMap);
+    setContestId('-');
+    setWsStatus('Disconnected', false);
+    renderMap();
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# .gitignore for a Java Spring Boot (Maven) project
+
+# Maven build output
+/target/
+
+# Maven Wrapper
+!/.mvn/wrapper/maven-wrapper.jar
+/mvnw
+/mvnw.cmd
+/.mvn/wrapper/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+/out/
+
+# VS Code
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+/dist/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+*~
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Spring Boot devtools properties
+spring-boot-devtools.properties
+
+# Local environment / secrets
+.env
+*.keystore
+*.jks
+*.p12
+
+# Database files (e.g., H2)
+*.db
+*.mv.db
+
+# Generated files
+/generated/
+
+# Others
+coverage-reports/
+reports/
+
+# Keep the Maven wrapper jar tracked but ignore the rest
+!/.mvn/wrapper/maven-wrapper.jar
+
+# If you use JetBrains Rider
+.idea/
+*.sln.iml
+
+# Node (if front-end exists)
+node_modules/
+package-lock.json
+
+# End of file
